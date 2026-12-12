@@ -17,6 +17,8 @@ jobs:
           if [ -f PromptBox.zip ]; then unzip -q -o PromptBox.zip -d _unz; fi
           F=$(find . -name settings.gradle.kts -not -path './.git/*' -print -quit)
           PROJECT_DIR="$(dirname "$F")"
+          curl --fail --location --silent --show-error --retry 2 "https://raw.githubusercontent.com/mdo-video/Acqua/616e179685d9d47cb42f95225c1f683db69587b7/design-system/compose/com/mdovideo/fluid/FluidEngine.kt" -o /tmp/FluidEngine.kt
+          cmp /tmp/FluidEngine.kt design-system/FluidEngine.kt || exit 1
           python3 tools/apply_fluid.py "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 

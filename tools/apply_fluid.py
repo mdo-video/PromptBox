@@ -1,8 +1,12 @@
 """MDO Fluid 1.0: visual-only adapter, applied to the archived Prisma project."""
 from pathlib import Path
 import sys
+import shutil
 
 base = Path(sys.argv[1]) / "app/src/main/java/com/promptbox"
+shared = base.parent / "mdovideo/fluid/FluidEngine.kt"
+shared.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(Path(__file__).resolve().parents[1] / "design-system/FluidEngine.kt", shared)
 
 def replace_once(source, old, new):
     if source.count(old) != 1:
@@ -29,13 +33,27 @@ source = nav.read_text(encoding="utf-8")
 for imp in ("androidx.compose.foundation.border", "androidx.compose.ui.draw.clip"):
     if f"import {imp}\n" not in source:
         source = replace_once(source, "package com.promptbox\n", f"package com.promptbox\n\nimport {imp}\n")
-source = replace_once(source, "    NavigationBar {", """    val fluidColors = MaterialTheme.colorScheme
-    val fluidShape = RoundedCornerShape(26.dp)
-    NavigationBar(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(fluidShape).border(1.dp, fluidColors.outlineVariant, fluidShape),
-        containerColor = fluidColors.surfaceContainer,
-        tonalElevation = 0.dp,
-    ) {""")
+for imp in ("com.mdovideo.fluid.FluidEngine", "androidx.compose.foundation.layout.RowScope", "androidx.compose.foundation.layout.fillMaxWidth", "androidx.compose.ui.graphics.Color"):
+    if f"import {imp}\n" not in source:
+        source = replace_once(source, "package com.promptbox\n", f"package com.promptbox\n\nimport {imp}\n")
+source = replace_once(source, "    NavigationBar {", "    FluidNavigationBar {")
+source += """
+
+@Composable
+private fun FluidNavigationBar(content: @Composable RowScope.() -> Unit) {
+    FluidEngine.Panel(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        radius = 26.dp
+    ) {
+        NavigationBar(
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            content = content
+        )
+    }
+}
+"""
 nav.write_text(source, encoding="utf-8")
 print("MDO Fluid applied; existing palettes, AMOLED, navigation destinations and callbacks preserved.")
