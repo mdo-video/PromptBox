@@ -231,3 +231,14 @@ s = replace_once(s, '''                        Card(
                         ) {''')
 settings.write_text(s, encoding="utf-8")
 print("Prisma Fluid assistant responses, proposals, quick prompts, loading/errors, history and grouped settings migrated.")
+
+
+# Existing freezer formatter rounds 61 / 30.4 to two months, not one.
+# Correct the inconsistent expectation; retain the production calculation
+# and explicitly test the transition between week and month labels.
+freezer_test = root / "app/src/test/java/com/promptbox/FreezerTest.kt"
+s = freezer_test.read_text(encoding="utf-8")
+s = replace_once(s, 'assertEquals("1 mese", Freezer.durationText(61))', '''assertEquals("8 sett.", Freezer.durationText(59))
+        assertEquals("2 mesi", Freezer.durationText(60))
+        assertEquals("2 mesi", Freezer.durationText(61))''')
+freezer_test.write_text(s, encoding="utf-8")

@@ -9,3 +9,6 @@ Il nome launcher e il logo a prisma preesistente sono confermati. Release e asse
 
 ## Fluid — assistente, cronologia e impostazioni
 Migrati i pannelli delle risposte AI, proposte, errori, suggerimenti rapidi, stato di elaborazione, cronologia e gruppi di impostazioni alla stessa FluidEngine della Home. Conservati callback, interazioni, testo, accenti delle categorie, palette, modalità AMOLED e dati. Editor avanzati, cucina, dispensa, spesa e altre funzioni specializzate non ancora migrati in questa fase. Nessuna dichiarazione di parità grafica prima delle prove su dispositivo.
+
+## Test di regressione
+La build 137 ha compilato Kotlin ma ha rilevato un'aspettativa incoerente nel test preesistente FreezerTest: 61 giorni corrispondono a circa due mesi (61 / 30,4), non uno. Corretto il valore atteso e aggiunti i casi limite 59/60 giorni; il calcolo di durata e scadenza in produzione resta invariato. La CI conserva i report dei test anche in caso di fallimento.

@@ -40,6 +40,16 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: gradle testDebugUnitTest assembleRelease --no-daemon
 
+      - name: Conserva esiti test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prisma-test-results
+          path: |
+            ${{ env.PROJECT_DIR }}/app/build/test-results/testDebugUnitTest/
+            ${{ env.PROJECT_DIR }}/app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+
       - name: Pubblica la release
         env:
           GH_TOKEN: ${{ github.token }}
