@@ -70,4 +70,4 @@ jobs:
           VERSION="2.$((GITHUB_RUN_NUMBER-103))"
           gh release create "v${{ github.run_number }}" Prisma.apk \
             --title "Prisma $VERSION" \
-            --notes "Prisma · MDO Fluid. Home, schede, assistente, cronologia e impostazioni Fluid; palette coordinate. Aggiornamento compatibile con le installazioni esistenti."
+            --notes "Prisma · MDO Fluid. Home, assistente, cronologia, impostazioni e sezioni specializzate Fluid; temi invariati. Aggiornamento compatibile con le installazioni esistenti."

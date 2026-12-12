@@ -12,3 +12,6 @@ Migrati i pannelli delle risposte AI, proposte, errori, suggerimenti rapidi, sta
 
 ## Test di regressione
 La build 137 ha compilato Kotlin ma ha rilevato un'aspettativa incoerente nel test preesistente FreezerTest: 61 giorni corrispondono a circa due mesi (61 / 30,4), non uno. Corretto il valore atteso e aggiunti i casi limite 59/60 giorni; il calcolo di durata e scadenza in produzione resta invariato. La CI conserva i report dei test anche in caso di fallimento.
+
+## Fluid — schermate specializzate
+Schede Home con gradienti più evidenti ricavati dal tema attivo, sottotitoli e proporzioni coerenti con Share. Superfici di spesa, cucina, dispensa, investimenti, ricevute, routine, condivisione, aggiornamenti e compositore chat uniformate. Il nuovo adattatore PrismaSurfaces non modifica Theme.kt, i valori dei temi della build 139, le preferenze, né il modulo canonico. Conservati colori semantici, stati disabilitati, gesti, filtri e dati. Editor/dialoghi e singoli stati particolari richiedono ancora verifica visiva su dispositivo.

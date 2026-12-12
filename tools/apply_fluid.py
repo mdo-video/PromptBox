@@ -242,3 +242,132 @@ s = replace_once(s, 'assertEquals("1 mese", Freezer.durationText(61))', '''asser
         assertEquals("2 mesi", Freezer.durationText(60))
         assertEquals("2 mesi", Freezer.durationText(61))''')
 freezer_test.write_text(s, encoding="utf-8")
+
+
+# Phase 3: theme-derived gradients and borders across specialized workflows.
+# Keep the six existing theme choices, semantic warning colors, and all logic.
+shutil.copyfile(Path(__file__).resolve().parents[1] / "design-system/PrismaSurfaces.kt",
+                base / "PrismaSurfaces.kt")
+
+home = base / "HomeParts.kt"
+s = home.read_text(encoding="utf-8")
+s = replace_once(s, '''            FluidEngine.Panel(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (compact) 76.dp else 172.dp)''', '''            PrismaHeroPanel(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (compact) 76.dp else 172.dp)''')
+s = replace_once(s, '''                radius = 22.dp,
+            ) {
+                if (compact)''', '''                radius = 22.dp,
+                hero = !compact,
+            ) {
+                if (compact)''')
+# Header hierarchy and readable captions, analogous to Share's action tiles.
+s = replace_once(s, '''                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            DropdownMenu(expanded = menu''', '''                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            s.hint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = subtle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            DropdownMenu(expanded = menu''')
+home.write_text(s, encoding="utf-8")
+
+def update(name, changes):
+    f = base / name
+    s = f.read_text(encoding="utf-8")
+    for old, new, count in changes:
+        if s.count(old) != count:
+            raise ValueError(f"{name}: expected {count} matches for {old!r}, found {s.count(old)}")
+        s = s.replace(old, new)
+    f.write_text(s, encoding="utf-8")
+
+# Keep existing Column/Row layout scopes, click handlers, scrolling and text.
+update("ShoppingUi.kt", [
+    (".clip(RoundedCornerShape(20.dp))\n                                .background(cs.surfaceContainerHigh)",
+     ".prismaFluid(20.dp, cs.surfaceContainerHigh)", 2),
+])
+update("ShoppingParts.kt", [
+    (".clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerHigh).padding(horizontal = 18.dp)",
+     ".prismaFluid(16.dp, cs.surfaceContainerHigh).padding(horizontal = 18.dp)", 1),
+])
+update("InvestmentsUi.kt", [
+    (".clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerHigh)",
+     ".prismaFluid(20.dp, cs.surfaceContainerHigh)", 3),
+    (".clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHighest)",
+     ".prismaFluid(14.dp, cs.surfaceContainerHighest)", 1),
+])
+update("ReceiptsUi.kt", [
+    (".clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerHigh)",
+     ".prismaFluid(16.dp, cs.surfaceContainerHigh)", 1),
+    (".clip(RoundedCornerShape(24.dp)).background(cs.surfaceContainer).padding(16.dp)",
+     ".prismaFluid(22.dp, cs.surfaceContainer).padding(16.dp)", 3),
+])
+update("SectionParts.kt", [
+    (".background(cs.surfaceContainerHigh, RoundedCornerShape(34.dp))",
+     ".prismaFluid(26.dp, cs.surfaceContainerHigh)", 1),
+])
+# Keep warning surfaces and selection borders; only replace ordinary containers.
+for name, changes in {
+    "PantryUi.kt": [
+        ("Surface(shape = RoundedCornerShape(32.dp), color = cs.surfaceContainer, modifier = Modifier.fillMaxWidth()) {",
+         "FluidEngine.Panel(modifier = Modifier.fillMaxWidth(), radius = 24.dp) {", 1),
+        ("Surface(shape = RoundedCornerShape(24.dp), color = cs.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {",
+         "PrismaHeroPanel(modifier = Modifier.fillMaxWidth(), radius = 20.dp, hero = false) {", 2),
+    ],
+    "KitchenUi.kt": [
+        ("Surface(shape = RoundedCornerShape(24.dp), color = cs.surfaceContainer, modifier = Modifier.fillMaxWidth()) {",
+         "FluidEngine.Panel(modifier = Modifier.fillMaxWidth(), radius = 22.dp) {", 1),
+    ],
+}.items():
+    f = base / name
+    f.write_text(ensure_import(f.read_text(encoding="utf-8"), "com.mdovideo.fluid.FluidEngine"), encoding="utf-8")
+    update(name, changes)
+
+# Cards with callbacks retain ColumnScope and Material accessibility semantics.
+# Neutral cards receive gradient modifiers and transparent original backgrounds;
+# dangerous actions, selected states, disabled content and semantic colors stay unchanged.
+import re
+for name, expected in {
+    "RoutinesUi.kt": 2,
+    "PantryUi.kt": 2,
+    "ShareUi.kt": 2,
+    "UpdateUi.kt": 2,
+}.items():
+    f = base / name
+    s = f.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"(?P<indent>^[ \t]*)Card\(\n"
+        r"(?P<body>(?:(?!^[ \t]*\) \{).*\n){1,12})"
+        r"(?P=indent)\) \{", re.MULTILINE
+    )
+    changed = [0]
+    def neutral_card(m):
+        body = m.group("body")
+        color = re.search(r"colors = CardDefaults\.cardColors\(containerColor = (cs\.surfaceContainer(?:High)?)(?:, contentColor = cs\.onSurface)?\),", body)
+        shape = re.search(r"shape = RoundedCornerShape\((\d+)\.dp\),", body)
+        mod = re.search(r"modifier = (Modifier\.fillMaxWidth\(\)|modifier\.fillMaxWidth\(\)),", body)
+        if not (color and shape and mod):
+            return m.group(0)
+        changed[0] += 1
+        body = body.replace(color.group(0), color.group(0).replace(color.group(1), "Color.Transparent"))
+        body = body.replace(mod.group(0), f"modifier = {mod.group(1)}.prismaFluid({shape.group(1)}.dp, {color.group(1)}),")
+        return m.group("indent") + "Card(\n" + body + m.group("indent") + ") {"
+    s = pattern.sub(neutral_card, s)
+    if changed[0] != expected:
+        raise ValueError(f"{name}: expected {expected} neutral cards, found {changed[0]}")
+    f.write_text(ensure_import(s, "androidx.compose.ui.graphics.Color"), encoding="utf-8")
+
+print("Prisma: Share-style hero cards, chat composer, shopping, pantry, kitchen, routines, investments, receipts, sharing and update surfaces applied; theme choices unchanged.")
