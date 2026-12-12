@@ -16,7 +16,9 @@ jobs:
         run: |
           if [ -f PromptBox.zip ]; then unzip -q -o PromptBox.zip -d _unz; fi
           F=$(find . -name settings.gradle.kts -not -path './.git/*' -print -quit)
-          echo "PROJECT_DIR=$(dirname "$F")" >> "$GITHUB_ENV"
+          PROJECT_DIR="$(dirname "$F")"
+          python3 tools/apply_fluid.py "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
