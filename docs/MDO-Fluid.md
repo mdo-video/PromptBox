@@ -3,3 +3,6 @@ Prisma (repository PromptBox) keeps its existing six named color palettes, syste
 
 ## Fluid 1.2
 Navigation panel uses the pinned canonical Compose engine from Acqua commit 616e179685d9d47cb42f95225c1f683db69587b7. Retains all original navigation callbacks, palettes and AMOLED modes. Other Prisma screens still require migration and visual review.
+
+## Prisma — Home e identità
+Il nome launcher e il logo a prisma preesistente sono confermati. Release e asset ora Prisma (tag numerico invariato), con verifica automatica dell'application ID, nome e firma della release precedente. Home, schede e pannelli di scelta usano FluidEngine.Panel; spaziature, forma delle icone e ricerca coordinate con il resto della famiglia. Le sei palette, temi dinamici, AMOLED, categorie, drag/pin e dati sono preservati. La bozza cromatica originale come immagine non è stata recuperata: vengono mantenuti i colori effettivamente presenti nel sorgente, non inventate nuove palette. Il repo storico resta PromptBox per mantenere l'updater compatibile. Le schermate di dettaglio non sono tutte migrate a Panel; verifica visiva su telefono ancora necessaria.

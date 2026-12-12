@@ -57,3 +57,89 @@ private fun FluidNavigationBar(content: @Composable RowScope.() -> Unit) {
 """
 nav.write_text(source, encoding="utf-8")
 print("MDO Fluid applied; existing palettes, AMOLED, navigation destinations and callbacks preserved.")
+
+
+# Prisma branding: preserve the package, persistent settings and update endpoint.
+# All six existing palettes and the selected index remain untouched.
+root = Path(sys.argv[1])
+strings = root / "app/src/main/res/values/strings.xml"
+s = strings.read_text(encoding="utf-8")
+assert '<string name="app_name">Prisma</string>' in s
+updater = base / "Updater.kt"
+s = updater.read_text(encoding="utf-8")
+s = replace_once(s, '"PromptBox-${info.versionCode}.apk"', '"Prisma-${info.versionCode}.apk"')
+s = replace_once(s, 'setRequestProperty("User-Agent", "PromptBox")', 'setRequestProperty("User-Agent", "Prisma")')
+assert 'mdo-video/PromptBox' in s
+updater.write_text(s, encoding="utf-8")
+
+def ensure_import(s, imp):
+    if f"import {imp}\n" not in s:
+        s = replace_once(s, "package com.promptbox\n", f"package com.promptbox\n\nimport {imp}\n")
+    return s
+
+# Real Fluid panels in the dashboard and chooser, not only in the navigation.
+home = base / "HomeParts.kt"
+s = home.read_text(encoding="utf-8")
+s = ensure_import(s, "com.mdovideo.fluid.FluidEngine")
+s = replace_once(s, '''    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = cs.surfaceContainerHigh,
+            contentColor = cs.onSurface,
+        ),
+    ) {''', '''    FluidEngine.Panel(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
+        radius = 22.dp,
+        hero = primary
+    ) {''')
+s = replace_once(s, "Modifier.size(48.dp).clip(CircleShape).background(cs.primary.copy(alpha = if (primary) 0.28f else 0.16f))", "Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(cs.primaryContainer)")
+s = replace_once(s, "modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF14201B)),", "modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF14201B)),")
+s = replace_once(s, "modifier = Modifier.requiredSize(64.dp),", "modifier = Modifier.requiredSize(72.dp),")
+s = replace_once(s, 'Text("Prisma", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))', '''Column(Modifier.weight(1f)) {
+                Text("Prisma", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Le tue schede", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }''')
+s = replace_once(s, "shape = RoundedCornerShape(28.dp),\n            colors = TextFieldDefaults.colors(", "shape = RoundedCornerShape(22.dp),\n            colors = TextFieldDefaults.colors(")
+s = replace_once(s, "modifier = Modifier.fillMaxWidth().padding(end = 8.dp),", "modifier = Modifier.fillMaxWidth().padding(end = 8.dp).border(1.dp, cs.outlineVariant, RoundedCornerShape(22.dp)),")
+s = ensure_import(s, "androidx.compose.foundation.border")
+s = replace_once(s, '''            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (compact) 76.dp else 172.dp)
+                    .clip(RoundedCornerShape(28.dp))''', '''            FluidEngine.Panel(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (compact) 76.dp else 172.dp)
+                    .clip(RoundedCornerShape(22.dp))''')
+s = replace_once(s, '''                colors = CardDefaults.cardColors(containerColor = bg, contentColor = fg),
+                shape = RoundedCornerShape(28.dp),
+            ) {''', '''                radius = 22.dp,
+            ) {''')
+s = replace_once(s, "modifier = Modifier.size(44.dp).clip(CircleShape).background(iconBg),", "modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(iconBg),")
+s = replace_once(s, '''                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(iconBg)''', '''                            .size(48.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(iconBg)''')
+# Keep drag, tap, pin and user category preferences. Replace only the drawing surface.
+home.write_text(s, encoding="utf-8")
+
+dashboard = base / "HomeScreen.kt"
+s = dashboard.read_text(encoding="utf-8")
+s = ensure_import(s, "com.mdovideo.fluid.FluidEngine")
+s = replace_once(s, '''                    Card(
+                        onClick = onSettings,
+                        colors = CardDefaults.cardColors(
+                            containerColor = cs.surfaceContainerHigh,
+                            contentColor = cs.onSurface,
+                        ),
+                        shape = RoundedCornerShape(20.dp),
+                    ) {''', '''                    FluidEngine.Panel(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onSettings),
+                        radius = 20.dp
+                    ) {''')
+dashboard.write_text(s, encoding="utf-8")
+
+print("Prisma identity and canonical Fluid dashboard applied; release keeps existing package and signer.")
