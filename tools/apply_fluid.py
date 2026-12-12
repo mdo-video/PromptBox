@@ -143,3 +143,91 @@ s = replace_once(s, '''                    Card(
 dashboard.write_text(s, encoding="utf-8")
 
 print("Prisma identity and canonical Fluid dashboard applied; release keeps existing package and signer.")
+
+
+# Phase 2: replace legacy Material cards in actual conversation, history and
+# settings screens with the shared Fluid surfaces. Keep click/long-press
+# callbacks, category accents, data and settings storage unchanged.
+parts = base / "SectionParts.kt"
+s = ensure_import(parts.read_text(encoding="utf-8"), "com.mdovideo.fluid.FluidEngine")
+s = replace_once(s, '''        Card(
+            modifier = Modifier.pointerInput(raw) { detectTapGestures(onLongPress = { onLongPress() }) },
+            colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+            shape = RoundedCornerShape(6.dp, 28.dp, 28.dp, 28.dp),
+        ) {''', '''        FluidEngine.Panel(
+            modifier = Modifier.fillMaxWidth().pointerInput(raw) { detectTapGestures(onLongPress = { onLongPress() }) },
+            radius = 22.dp
+        ) {''')
+s = replace_once(s, '''    Card(
+        modifier = modifier.pointerInput(text) { detectTapGestures(onLongPress = { onLongPress() }) },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = RoundedCornerShape(24.dp),
+    ) {''', '''    FluidEngine.Panel(
+        modifier = modifier.pointerInput(text) { detectTapGestures(onLongPress = { onLongPress() }) },
+        radius = 22.dp
+    ) {''')
+s = replace_once(s, '''    Card(
+        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface),
+        shape = RoundedCornerShape(24.dp),
+    ) {''', '''    FluidEngine.Panel(
+        modifier = Modifier.fillMaxWidth(),
+        radius = 20.dp
+    ) {''')
+parts.write_text(s, encoding="utf-8")
+
+section = base / "SectionScreen.kt"
+s = ensure_import(section.read_text(encoding="utf-8"), "com.mdovideo.fluid.FluidEngine")
+s = ensure_import(s, "androidx.compose.foundation.clickable")
+s = ensure_import(s, "androidx.compose.ui.draw.clip")
+s = replace_once(s, '''                                    Card(
+                                        onClick = { appendText(c.text) },
+                                        modifier = Modifier.weight(1f).height(72.dp),
+                                        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+                                        shape = RoundedCornerShape(22.dp),
+                                    ) {''', '''                                    FluidEngine.Panel(
+                                        modifier = Modifier.weight(1f).height(72.dp)
+                                            .clip(RoundedCornerShape(20.dp)).clickable { appendText(c.text) },
+                                        radius = 20.dp
+                                    ) {''')
+s = replace_once(s, '''                            Card(
+                                colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+                                shape = RoundedCornerShape(24.dp),
+                            ) {''', '''                            FluidEngine.Panel(
+                                modifier = Modifier.fillMaxWidth(),
+                                radius = 20.dp
+                            ) {''')
+section.write_text(s, encoding="utf-8")
+
+history = base / "HistoryUi.kt"
+s = ensure_import(history.read_text(encoding="utf-8"), "com.mdovideo.fluid.FluidEngine")
+s = ensure_import(s, "androidx.compose.foundation.clickable")
+s = ensure_import(s, "androidx.compose.ui.draw.clip")
+s = replace_once(s, '''                                Card(
+                                    onClick = {
+                                        val a = e.archived
+                                        if (a == null) onOpenCurrent(e.section) else onRestore(a)
+                                    },
+                                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+                                    shape = RoundedCornerShape(20.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {''', '''                                FluidEngine.Panel(
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable {
+                                        val a = e.archived
+                                        if (a == null) onOpenCurrent(e.section) else onRestore(a)
+                                    },
+                                    radius = 20.dp
+                                ) {''')
+history.write_text(s, encoding="utf-8")
+
+settings = base / "SettingsScreen.kt"
+s = ensure_import(settings.read_text(encoding="utf-8"), "com.mdovideo.fluid.FluidEngine")
+s = replace_once(s, '''                        Card(
+                            colors = CardDefaults.cardColors(containerColor = cs.surfaceContainer),
+                            shape = RoundedCornerShape(24.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {''', '''                        FluidEngine.Panel(
+                            modifier = Modifier.fillMaxWidth(),
+                            radius = 22.dp
+                        ) {''')
+settings.write_text(s, encoding="utf-8")
+print("Prisma Fluid assistant responses, proposals, quick prompts, loading/errors, history and grouped settings migrated.")
