@@ -15,3 +15,6 @@ La build 137 ha compilato Kotlin ma ha rilevato un'aspettativa incoerente nel te
 
 ## Fluid — schermate specializzate
 Schede Home con gradienti più evidenti ricavati dal tema attivo, sottotitoli e proporzioni coerenti con Share. Superfici di spesa, cucina, dispensa, investimenti, ricevute, routine, condivisione, aggiornamenti e compositore chat uniformate. Il nuovo adattatore PrismaSurfaces non modifica Theme.kt, i valori dei temi della build 139, le preferenze, né il modulo canonico. Conservati colori semantici, stati disabilitati, gesti, filtri e dati. Editor/dialoghi e singoli stati particolari richiedono ancora verifica visiva su dispositivo.
+
+## Fluid — riprogettazione strutturale Spesa e Casa
+La lista della spesa non usa più righe nere piatte: nuovi pannelli prodotto, intestazioni reparto con conteggio, barra di inserimento compatta, due azioni a scheda, riepilogo di prodotti e navigazione flottante più compatta. Selettore Casa con accesso esplicito a tutte le schede, mantenendo trascinamento, menu di gestione, swipe, sincronizzazione e Bring. Tema e preferenze della build 140 invariati. Verifica visiva su dispositivo non ancora eseguita.

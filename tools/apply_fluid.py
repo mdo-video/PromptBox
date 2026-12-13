@@ -371,3 +371,213 @@ for name, expected in {
     f.write_text(ensure_import(s, "androidx.compose.ui.graphics.Color"), encoding="utf-8")
 
 print("Prisma: Share-style hero cards, chat composer, shopping, pantry, kitchen, routines, investments, receipts, sharing and update surfaces applied; theme choices unchanged.")
+
+
+# Phase 4: actual shopping screen structure, not merely a palette change.
+f = base / "ShoppingParts.kt"
+s = f.read_text(encoding="utf-8")
+for imp in ("androidx.compose.foundation.layout.heightIn", "androidx.compose.foundation.layout.size", "androidx.compose.material.icons.outlined.Delete", "androidx.compose.ui.text.font.FontWeight"):
+    s = ensure_import(s, imp)
+s = replace_once(s, '''                .clip(RoundedCornerShape(16.dp))
+                .background(if (highlight) cs.primary.copy(alpha = 0.16f) else cs.background)
+                .clickable(onClick = onEdit),''', '''                .prismaFluid(
+                    radius = 16.dp,
+                    base = if (highlight) cs.primaryContainer else cs.surfaceContainerHigh
+                )
+                .clickable(onClick = onEdit)
+                .heightIn(min = 52.dp)
+                .padding(start = 4.dp, end = 4.dp),''')
+s = replace_once(s, '''                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = if (item.done) TextDecoration.LineThrough else null,''', '''                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (item.done) FontWeight.Normal else FontWeight.Medium,
+                textDecoration = if (item.done) TextDecoration.LineThrough else null,''')
+s = replace_once(s, 'Icon(Icons.Filled.Delete, "Elimina " + item.text, tint = cs.onSurfaceVariant)', 'Icon(Icons.Outlined.Delete, "Elimina " + item.text, modifier = Modifier.size(20.dp), tint = cs.onSurfaceVariant)')
+f.write_text(s, encoding="utf-8")
+
+f = base / "ShoppingUi.kt"
+s = f.read_text(encoding="utf-8")
+s = ensure_import(s, "com.mdovideo.fluid.FluidEngine")
+s = ensure_import(s, "androidx.compose.foundation.layout.heightIn")
+s = replace_once(s, '''title = { Text("Lista della spesa", fontWeight = FontWeight.Bold) },''', '''title = {
+                    Column {
+                        Text("Lista della spesa", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        val pending = list.count { !it.done }
+                        Text(pending.toString() + " da acquistare · " + (list.size - pending) + " presi", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                    }
+                },''')
+s = replace_once(s, '''                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = input,''', '''                Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    .prismaFluid(22.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = input,''')
+s = replace_once(s, '''                    shape = RoundedCornerShape(28.dp),
+                    singleLine = true,
+                    placeholder = { Text("Aggiungi (anche più, con la virgola)") },''', '''                    shape = RoundedCornerShape(16.dp),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        disabledBorderColor = Color.Transparent
+                    ),
+                    singleLine = true,
+                    placeholder = { Text("Aggiungi prodotti", maxLines = 1) },''')
+s = replace_once(s, '''                FilledIconButton(onClick = { add() }, enabled = input.isNotBlank()) {
+                    Icon(Icons.Filled.Add, "Aggiungi")
+                }''', '''                FilledIconButton(onClick = { add() }, enabled = input.isNotBlank(), shape = RoundedCornerShape(14.dp)) {
+                    Icon(Icons.Filled.Add, "Aggiungi")
+                }''')
+start = s.index('            if (list.isNotEmpty() || frequent.isNotEmpty()) {', s.index('    Scaffold(\n        containerColor = cs.background,'))
+end = s.index('            syncMessage?.let {', start)
+s = s[:start] + '''            if (list.any { !it.done }) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (canCook) {
+                        PrismaHeroPanel(
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                                .clickable(enabled = !bringBusy) { cook() },
+                            radius = 20.dp
+                        ) {
+                            Column(Modifier.fillMaxWidth().heightIn(min = 86.dp).padding(12.dp)) {
+                                Icon(Icons.Filled.Restaurant, null, Modifier.size(24.dp), tint = cs.primary)
+                                Spacer(Modifier.height(6.dp))
+                                Text("Cosa ci cucino?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("Idee dalla lista", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    PrismaHeroPanel(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                            .clickable(enabled = !bringBusy) { sendToBring() },
+                        radius = 20.dp, hero = false
+                    ) {
+                        Column(Modifier.fillMaxWidth().heightIn(min = 86.dp).padding(12.dp)) {
+                            if (bringBusy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                            else Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(24.dp), tint = cs.primary)
+                            Spacer(Modifier.height(6.dp))
+                            Text("Bring", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("Invia la lista", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            if (frequent.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    frequent.forEach { name ->
+                        AssistChip(
+                            onClick = { addItem(name) },
+                            label = { Text("+ $name") },
+                            shape = RoundedCornerShape(16.dp),
+                            border = null,
+                            colors = AssistChipDefaults.assistChipColors(containerColor = cs.surfaceContainerHigh),
+                        )
+                    }
+                }
+            }
+
+''' + s[end:]
+s = replace_once(s, '''                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp),''', '''                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),''')
+s = replace_once(s, '''                                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 2.dp),''', '''                                Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)
+                                    .prismaFluid(16.dp).padding(horizontal = 12.dp, vertical = 10.dp),''')
+s = replace_once(s, '''                                Text(dept, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+                                Spacer(Modifier.width(8.dp))''', '''                                Text(dept, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                    color = cs.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.width(8.dp))''')
+s = replace_once(s, '''                                targets[dept]?.let {
+                                    Spacer(Modifier.weight(1f))
+                                    Text(''', '''                                targets[dept]?.let {
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(''')
+s = replace_once(s, '''                                    .clickable { takenOpen = !takenOpen }
+                                    .padding(start = 12.dp, end = 12.dp, top = 18.dp, bottom = 2.dp),''', '''                                    .padding(top = 12.dp)
+                                    .prismaFluid(16.dp)
+                                    .clickable { takenOpen = !takenOpen }
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),''')
+f.write_text(s, encoding="utf-8")
+
+f = base / "NavBar.kt"
+s = f.read_text(encoding="utf-8")
+for imp in ("androidx.compose.foundation.layout.height", "androidx.compose.material.icons.filled.KeyboardArrowDown", "androidx.compose.material3.IconButton", "androidx.compose.foundation.layout.navigationBarsPadding"):
+    s = ensure_import(s, imp)
+s = replace_once(s, '''    var showingPlan by remember { mutableStateOf<String?>(null) }''', '''    var showingPlan by remember { mutableStateOf<String?>(null) }
+    var allTabs by remember { mutableStateOf(false) }''')
+s = replace_once(s, '''    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .onSizeChanged { rowWidth = it.width }
+                .background(cs.background)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .horizontalScroll(rowScroll)
+                .padding(horizontal = 16.dp, vertical = 8.dp),''', '''    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 16.dp, vertical = 6.dp).prismaFluid(22.dp)
+                .padding(start = 4.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .onSizeChanged { rowWidth = it.width }
+                .horizontalScroll(rowScroll)
+                .padding(horizontal = 4.dp, vertical = 4.dp),''')
+s = replace_once(s, '''            AddTabChip(hasHidden = tabs.hiddenTabs().isNotEmpty(), onClick = { adding = true })
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.statusBars))''', '''            AddTabChip(hasHidden = tabs.hiddenTabs().isNotEmpty(), onClick = { adding = true })
+        }
+        Box {
+            IconButton(onClick = { allTabs = true }) {
+                Icon(Icons.Filled.KeyboardArrowDown, "Tutte le sezioni", tint = cs.primary)
+            }
+            DropdownMenu(expanded = allTabs, onDismissRequest = { allTabs = false }) {
+                tabs.shown(screen).forEach { id ->
+                    DropdownMenuItem(
+                        text = { Text(tabs.label(id)) },
+                        leadingIcon = { Icon(tabIcon(id, selected = screen == id, kind = tabs.kindOf(id)), null) },
+                        onClick = { allTabs = false; if (id != screen) onTab(id) }
+                    )
+                }
+                HorizontalDivider()
+                DropdownMenuItem(text = { Text("Gestisci o aggiungi schede") },
+                    onClick = { allTabs = false; adding = true })
+            }
+        }
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.statusBars))''')
+s = replace_once(s, '''Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        radius = 26.dp''', '''Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp),
+        radius = 24.dp''')
+s = replace_once(s, '''            modifier = Modifier.fillMaxWidth(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            content = content''', '''            modifier = Modifier.fillMaxWidth().height(64.dp),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            content = content''')
+f.write_text(s, encoding="utf-8")
+
+f = base / "KitchenTabsUi.kt"
+s = f.read_text(encoding="utf-8")
+s = replace_once(s, '''        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {''', '''        Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {''')
+s = replace_once(s, '''            Spacer(Modifier.width(8.dp))
+            Text(
+                label,''', '''            Spacer(Modifier.width(5.dp))
+            Text(
+                label,''')
+f.write_text(s, encoding="utf-8")
+print("Prisma: redesigned shopping structure, item surfaces, action tiles, category hierarchy, section selector and compact floating navigation.")
