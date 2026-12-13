@@ -21,6 +21,7 @@ jobs:
           # Validate integrity without requiring another repository to be reachable.
           test "$(git hash-object design-system/FluidEngine.kt)" = "369541862f5ff6cff2c7daedd29226d832153b40"
           python3 tools/apply_fluid.py "$PROJECT_DIR"
+          python3 tools/refine_fluid.py "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
@@ -47,6 +48,7 @@ jobs:
         with:
           name: Prisma-test-results
           path: |
+            ${{ env.PROJECT_DIR }}/mdo-ui-inventory.json
             ${{ env.PROJECT_DIR }}/app/build/test-results/testDebugUnitTest/
             ${{ env.PROJECT_DIR }}/app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: warn
@@ -71,4 +73,4 @@ jobs:
           VERSION="2.$((GITHUB_RUN_NUMBER-103))"
           gh release create "v${{ github.run_number }}" Prisma.apk \
             --title "Prisma $VERSION" \
-            --notes "Prisma · MDO Fluid. Schede Home e navigazione si adattano alla dimensione del testo di sistema; contrasto dei pannelli allineato al tema e motore grafico locale verificato. Temi, dati e firma invariati."
+            --notes "Prisma · MDO Fluid. Investimenti: nuovo riepilogo gerarchico, dettagli espandibili, grafico comparativo compatto, azione aggiungi in evidenza. Inventario delle interfacce Compose allegato ai test. Temi, dati e firma invariati."
