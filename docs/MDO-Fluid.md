@@ -18,3 +18,7 @@ Schede Home con gradienti più evidenti ricavati dal tema attivo, sottotitoli e 
 
 ## Fluid — riprogettazione strutturale Spesa e Casa
 La lista della spesa non usa più righe nere piatte: nuovi pannelli prodotto, intestazioni reparto con conteggio, barra di inserimento compatta, due azioni a scheda, riepilogo di prodotti e navigazione flottante più compatta. Selettore Casa con accesso esplicito a tutte le schede, mantenendo trascinamento, menu di gestione, swipe, sincronizzazione e Bring. Tema e preferenze della build 140 invariati. Verifica visiva su dispositivo non ancora eseguita.
+
+
+## Fluid — accessibilità e build indipendente
+Le schede Home e la barra di navigazione mantengono le dimensioni normali al font scale standard e aumentano in altezza quando l'utente usa caratteri più grandi. PrismaHeroPanel eredita il colore onSurface dal tema come FluidEngine.Panel di Share. Il motore vendorizzato è identico al blob di Share e Acqua (369541862f5ff6cff2c7daedd29226d832153b40), verificato localmente dalla CI senza richiesta a un altro repository. Temi, package, firma, dati e meccanismi OTA non modificati. Verifica visiva e build di questo intervento da confermare.

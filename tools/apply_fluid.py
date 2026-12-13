@@ -264,6 +264,9 @@ s = replace_once(s, '''                radius = 22.dp,
                 hero = !compact,
             ) {
                 if (compact)''')
+# Preserve the regular geometry, but give larger accessibility fonts room.
+s = replace_once(s, ".height(if (compact) 76.dp else 172.dp)",
+                 ".height((if (compact) 76.dp else 172.dp) * maxOf(1f, androidx.compose.ui.platform.LocalDensity.current.fontScale))")
 # Header hierarchy and readable captions, analogous to Share's action tiles.
 s = replace_once(s, '''                            overflow = TextOverflow.Ellipsis,
                         )
@@ -563,7 +566,7 @@ s = replace_once(s, '''            modifier = Modifier.fillMaxWidth(),
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 0.dp,
-            content = content''', '''            modifier = Modifier.fillMaxWidth().height(64.dp),
+            content = content''', '''            modifier = Modifier.fillMaxWidth().height(64.dp * maxOf(1f, LocalDensity.current.fontScale)),
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 0.dp,
