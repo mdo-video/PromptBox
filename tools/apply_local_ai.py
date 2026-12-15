@@ -16,6 +16,12 @@ g=root/"build.gradle.kts"
 edit(g,'version "8.6.1"','version "8.13.2"')
 g.write_text(g.read_text().replace('version "2.0.20"','version "2.3.21"'))
 edit(root/"app/build.gradle.kts",'dependencies {','dependencies {\n    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")\n    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")')
+# Kotlin 2.3 removed kotlinOptions.jvmTarget; configure the new compiler DSL.
+app_gradle=root/"app/build.gradle.kts"
+edit(app_gradle, '    kotlinOptions {\n        jvmTarget = "17"\n    }\n', '')
+edit(app_gradle, 'dependencies {', 'kotlin {\n    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }\n}\ndependencies {')
+manifest=root/"app/src/main/AndroidManifest.xml"
+edit(manifest, '</application>', '<uses-native-library android:name="libvndksupport.so" android:required="false" />\n        <uses-native-library android:name="libOpenCL.so" android:required="false" />\n    </application>')
 # Avoid R8 stripping native JNI classes and reflected runtime metadata.
 with (root/"app/proguard-rules.pro").open("a") as out:
     out.write("\n-keep class com.google.ai.edge.litertlm.** { *; }\n")
