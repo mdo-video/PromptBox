@@ -22,6 +22,7 @@ jobs:
           test "$(git hash-object design-system/FluidEngine.kt)" = "369541862f5ff6cff2c7daedd29226d832153b40"
           python3 tools/apply_fluid.py "$PROJECT_DIR"
           python3 tools/refine_fluid.py "$PROJECT_DIR"
+          python3 tools/apply_local_ai.py "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
@@ -34,7 +35,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9
+          gradle-version: 8.13
 
       - name: Compila
         working-directory: ${{ env.PROJECT_DIR }}
@@ -73,4 +74,4 @@ jobs:
           VERSION="2.$((GITHUB_RUN_NUMBER-103))"
           gh release create "v${{ github.run_number }}" Prisma.apk \
             --title "Prisma $VERSION" \
-            --notes "Prisma · MDO Fluid. Investimenti: nuovo riepilogo gerarchico, dettagli espandibili, grafico comparativo compatto, azione aggiungi in evidenza. Inventario delle interfacce Compose allegato ai test. Temi, dati e firma invariati."
+            --notes "Prisma · MDO Fluid. AI locale Gemma 4 E2B con testo e foto, importazione separata del modello, motore Gemini precedente facoltativo. Temi, dati e firma invariati."
