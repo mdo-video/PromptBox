@@ -10,7 +10,9 @@ object PrismaLocalAi {
     fun initialize(c: Context) { context = c.applicationContext }
     fun preferred(c: Context): Boolean = c.getSharedPreferences("local-ai", Context.MODE_PRIVATE).getBoolean("preferred", true)
     fun setPreferred(c: Context, value: Boolean) { c.getSharedPreferences("local-ai",Context.MODE_PRIVATE).edit().putBoolean("preferred",value).apply() }
-    fun active(): Boolean = context?.let { preferred(it) && LocalAi.ready(it) } ?: false
+    fun active(): Boolean = context?.let { preferred(it) && (SharedMdoAi.state(it)==SharedMdoAi.State.READY||LocalAi.ready(it)) } ?: false
+    // An explicit local preference must never silently send a request to the cloud.
+    fun selected():Boolean=context?.let{preferred(it)}?:false
     suspend fun generate(system: String, turns: List<ChatTurn>, partial: ((String)->Unit)?): Result<String> = withContext(Dispatchers.IO) {
         try {
             val c=context ?: error("Apri Prisma per inizializzare il modello locale.")
@@ -26,7 +28,24 @@ object PrismaLocalAi {
                 }
                 append("\nAssistente: ")
             }
-            val answer=LocalAi.ask(c,prompt,image)
+            val shared=SharedMdoAi.state(c)
+            val answer=when{
+                image!=null->{
+                    check(LocalAi.ready(c)){"Gemma 3 condiviso gestisce soltanto testo. Per le immagini configura Vision locale oppure seleziona esplicitamente Gemini."}
+                    LocalAi.ask(c,prompt,image)
+                }
+                shared==SharedMdoAi.State.READY->{
+                    val instruction="Rispondi in italiano. Usa soltanto i dati disponibili; nessuna ricerca web. Se il contesto è insufficiente, chiedi chiarimenti.\n"+system.take(1300)
+                    val recentText=recent.joinToString("\n"){ t->
+                        (if(t.fromUser)"Utente: " else "Assistente: ")+t.text.take(1200)+(t.doc?.takeIf{it.isText}?.let{"\nAllegato: "+String(it.bytes,Charsets.UTF_8).take(1000)}?:"")
+                    }
+                    val suffix="\nAssistente:"
+                    val budget=4000-instruction.length-suffix.length-2
+                    SharedMdoAi.ask(c,instruction+"\n\n"+recentText.takeLast(budget)+suffix)
+                }
+                LocalAi.ready(c)->LocalAi.ask(c,prompt,null)
+                else->error(SharedMdoAi.explanation(shared))
+            }
             require(answer.isNotBlank()) { "Il modello non ha restituito una risposta." }
             partial?.invoke(answer)
             Result.success(answer)

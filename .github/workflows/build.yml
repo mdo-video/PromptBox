@@ -74,4 +74,4 @@ jobs:
           VERSION="2.$((GITHUB_RUN_NUMBER-103))"
           gh release create "v${{ github.run_number }}" Prisma.apk \
             --title "Prisma $VERSION" \
-            --notes "Prisma · MDO Fluid. AI locale Gemma 4 E2B con testo e foto, importazione separata del modello, motore Gemini precedente facoltativo. Temi, dati e firma invariati."
+            --notes "Prisma · MDO Fluid. Gemma 3 condiviso tramite MDO AI per il testo, Vision locale facoltativa, Gemini online su scelta esplicita. Temi, dati e firma invariati."
